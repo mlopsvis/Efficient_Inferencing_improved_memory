@@ -1,4 +1,5 @@
 import os
+import gc
 import torch
 import matplotlib.pyplot as plt
 from tqdm import tqdm
@@ -48,6 +49,11 @@ def timed_generate_huggingface():
 
         timing = (start_event.elapsed_time(end_event) * 1.0e-3) / REPEATS
         total_time_dict[f"{num_new_tokens}"] = timing
+
+    del model, inputs, tokenizer
+    gc.collect()
+    torch.cuda.empty_cache()
+    torch.cuda.synchronize()
     
     return total_time_dict
 
@@ -86,20 +92,25 @@ def timed_generate_vllm():
     return total_time_dict
 
 
-total_time_dict_huggingface = timed_generate_huggingface()
-total_time_dict_vllm = timed_generate_vllm()
+def main():
+    total_time_dict_huggingface = timed_generate_huggingface()
+    total_time_dict_vllm = timed_generate_vllm()
 
-sns.set(style="darkgrid")
+    sns.set(style="darkgrid")
 
-# plot both lines
-sns.lineplot(data=total_time_dict_huggingface, color="blue", label="huggingface-generate")
-sns.lineplot(data=total_time_dict_vllm, color="red", label="vllm-generate")
+    # plot both lines
+    sns.lineplot(data=total_time_dict_huggingface, color="blue", label="huggingface-generate")
+    sns.lineplot(data=total_time_dict_vllm, color="red", label="vllm-generate")
 
-plt.ylabel("Average inference time (s)")
-plt.xlabel("Tokens Generated")
-plt.title("Comparing average inference time", fontsize = 8)
+    plt.ylabel("Average inference time (s)")
+    plt.xlabel("Tokens Generated")
+    plt.title("Comparing average inference time", fontsize = 8)
 
-plt.legend()
+    plt.legend()
 
-# save plot
-plt.savefig("seaborn_comparison_plot.jpg", dpi=300)
+    # save plot
+    plt.savefig("seaborn_comparison_plot.jpg", dpi=300)
+
+
+if __name__ == "__main__":
+    main()
